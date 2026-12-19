@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="248" viewBox="0 0 800 248" fill="none">
+  <defs>
+    <linearGradient id="bgNight" x1="0" y1="0" x2="400" y2="248" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#14121d"/>
+      <stop offset="100%" stop-color="#1c1829"/>
+    </linearGradient>
+    <linearGradient id="bgDay" x1="400" y1="0" x2="800" y2="248" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f2eff8"/>
+      <stop offset="100%" stop-color="#e8e2f3"/>
+    </linearGradient>
+    <filter id="shDark" x="-15%" y="-25%" width="130%" height="170%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000000" flood-opacity="0.40"/>
+    </filter>
+    <filter id="shLight" x="-15%" y="-25%" width="130%" height="170%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#403653" flood-opacity="0.14"/>
+    </filter>
+  </defs>
+
+  <!-- Left Half: Starry Night -->
+  <rect x="0" y="0" width="400" height="248" rx="16" fill="url(#bgNight)"/>
+  <rect x="384" y="0" width="16" height="248" fill="url(#bgNight)"/>
+  <text x="200" y="38" text-anchor="middle" fill="#c4b0e6" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" letter-spacing="0.08em">STARRY NIGHT · 星夜</text>
+
+  <!-- Star Bloom Night -->
+  <g filter="url(#shDark)" transform="translate(177, 66)">
+    <rect x="0" y="0" width="46" height="46" rx="23" fill="#181622" stroke="rgba(215,232,240,0.28)"/>
+    <circle cx="23" cy="23" r="15" stroke="rgba(215,205,235,0.18)" stroke-width="2.2"/>
+    <circle cx="23" cy="23" r="15" stroke="#8bd0de" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="22 94" transform="rotate(-90 23 23)"/>
+    <circle cx="23" cy="23" r="10.5" stroke="rgba(215,205,235,0.18)" stroke-width="2.1"/>
+    <circle cx="23" cy="23" r="10.5" stroke="#c4b0e6" stroke-width="2.1" stroke-linecap="round" stroke-dasharray="24 66" transform="rotate(-90 23 23)"/>
+    <path d="M23 17.5 L24.2 21.8 L28.5 23 L24.2 24.2 L23 28.5 L21.8 24.2 L17.5 23 L21.8 21.8 Z" fill="#f6f3fa"/>
+  </g>
+  <text x="200" y="132" text-anchor="middle" fill="#9e93b3" font-family="system-ui, sans-serif" font-size="11.5">Star Bloom</text>
+
+  <!-- Cold Pill Night -->
+  <g filter="url(#shDark)" transform="translate(117, 158)">
+    <rect x="0" y="0" width="166" height="40" rx="20" fill="#181622" stroke="rgba(215,232,240,0.28)"/>
+    <circle cx="24" cy="20" r="8.5" stroke="rgba(215,205,235,0.18)" stroke-width="2"/>
+    <circle cx="24" cy="20" r="8.5" stroke="#c4b0e6" stroke-width="2" stroke-linecap="round" stroke-dasharray="22 54" transform="rotate(-90 24 20)"/>
+    <text x="39" y="24" fill="#f6f3fa" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">34%</text>
+    <line x1="80" y1="14" x2="80" y2="26" stroke="rgba(215,205,235,0.22)"/>
+    <circle cx="99" cy="20" r="8.5" stroke="rgba(215,205,235,0.18)" stroke-width="2"/>
+    <circle cx="99" cy="20" r="8.5" stroke="#8bd0de" stroke-width="2" stroke-linecap="round" stroke-dasharray="11 54" transform="rotate(-90 99 20)"/>
+    <text x="114" y="24" fill="#f6f3fa" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">19%</text>
+  </g>
+  <text x="200" y="220" text-anchor="middle" fill="#9e93b3" font-family="system-ui, sans-serif" font-size="11.5">Cold Pill</text>
+
+  <!-- Right Half: Wisteria -->
+  <rect x="400" y="0" width="400" height="248" rx="16" fill="url(#bgDay)"/>
+  <rect x="400" y="0" width="16" height="248" fill="url(#bgDay)"/>
+  <text x="600" y="38" text-anchor="middle" fill="#6c5985" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="600" letter-spacing="0.08em">WISTERIA · 紫藤</text>
+
+  <!-- Star Bloom Day -->
+  <g filter="url(#shLight)" transform="translate(577, 66)">
+    <rect x="0" y="0" width="46" height="46" rx="23" fill="#faf8fd" stroke="rgba(64,54,83,0.18)"/>
+    <circle cx="23" cy="23" r="15" stroke="rgba(64,54,83,0.14)" stroke-width="2.2"/>
+    <circle cx="23" cy="23" r="15" stroke="#3a8396" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="22 94" transform="rotate(-90 23 23)"/>
+    <circle cx="23" cy="23" r="10.5" stroke="rgba(64,54,83,0.14)" stroke-width="2.1"/>
+    <circle cx="23" cy="23" r="10.5" stroke="#6c5985" stroke-width="2.1" stroke-linecap="round" stroke-dasharray="24 66" transform="rotate(-90 23 23)"/>
+    <path d="M23 17.5 L24.2 21.8 L28.5 23 L24.2 24.2 L23 28.5 L21.8 24.2 L17.5 23 L21.8 21.8 Z" fill="#2d243d"/>
+  </g>
+  <text x="600" y="132" text-anchor="middle" fill="#6c5e80" font-family="system-ui, sans-serif" font-size="11.5">Star Bloom</text>
+
+  <!-- Cold Pill Day -->
+  <g filter="url(#shLight)" transform="translate(517, 158)">
+    <rect x="0" y="0" width="166" height="40" rx="20" fill="#faf8fd" stroke="rgba(64,54,83,0.18)"/>
+    <circle cx="24" cy="20" r="8.5" stroke="rgba(64,54,83,0.14)" stroke-width="2"/>
+    <circle cx="24" cy="20" r="8.5" stroke="#6c5985" stroke-width="2" stroke-linecap="round" stroke-dasharray="22 54" transform="rotate(-90 24 20)"/>
+    <text x="39" y="24" fill="#2d243d" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">34%</text>
+    <line x1="80" y1="14" x2="80" y2="26" stroke="rgba(64,54,83,0.18)"/>
+    <circle cx="99" cy="20" r="8.5" stroke="rgba(64,54,83,0.14)" stroke-width="2"/>
+    <circle cx="99" cy="20" r="8.5" stroke="#3a8396" stroke-width="2" stroke-linecap="round" stroke-dasharray="11 54" transform="rotate(-90 99 20)"/>
+    <text x="114" y="24" fill="#2d243d" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="600">19%</text>
+  </g>
+  <text x="600" y="220" text-anchor="middle" fill="#6c5e80" font-family="system-ui, sans-serif" font-size="11.5">Cold Pill</text>
+
+  <!-- Center Divider -->
+  <line x1="400" y1="16" x2="400" y2="232" stroke="rgba(184,168,204,0.28)" stroke-dasharray="4 4"/>
+</svg>

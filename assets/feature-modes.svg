@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="200" viewBox="0 0 800 200" fill="none">
+  <rect width="800" height="200" rx="16" fill="#15131f"/>
+  <rect x="0.5" y="0.5" width="799" height="199" rx="15.5" stroke="rgba(215,205,235,0.14)"/>
+
+  <!-- Card 1: Follow App -->
+  <rect x="24" y="24" width="364" height="152" rx="12" fill="rgba(255,255,255,0.03)" stroke="rgba(139,208,222,0.28)"/>
+  <circle cx="54" cy="56" r="15" fill="rgba(139,208,222,0.14)"/>
+  <text x="54" y="61" text-anchor="middle" fill="#8bd0de" font-family="system-ui, sans-serif" font-size="16">◎</text>
+  <text x="80" y="54" fill="#f6f3fa" font-family="system-ui, sans-serif" font-size="14" font-weight="600">Follow App · 跟随应用（默认）</text>
+  <text x="80" y="72" fill="#8bd0de" font-family="ui-monospace, Consolas, monospace" font-size="10.5">SetWinEventHook · 0% idle CPU</text>
+  <text x="40" y="106" fill="#bfb5d1" font-family="system-ui, sans-serif" font-size="12">• 仅在 Gemini 桌面端处于前台时浮现</text>
+  <text x="40" y="130" fill="#bfb5d1" font-family="system-ui, sans-serif" font-size="12">• 切去别的软件自动隐藏 + 暂停后台轮询</text>
+  <text x="40" y="154" fill="#bfb5d1" font-family="system-ui, sans-serif" font-size="12">• 切回 Gemini 时若超过 60s 自动静默刷新</text>
+
+  <!-- Card 2: Always On -->
+  <rect x="412" y="24" width="364" height="152" rx="12" fill="rgba(255,255,255,0.03)" stroke="rgba(196,176,230,0.24)"/>
+  <circle cx="442" cy="56" r="15" fill="rgba(196,176,230,0.16)"/>
+  <text x="442" y="61" text-anchor="middle" fill="#c4b0e6" font-family="system-ui, sans-serif" font-size="16">◉</text>
+  <text x="468" y="54" fill="#f6f3fa" font-family="system-ui, sans-serif" font-size="14" font-weight="600">Always On · 常态悬浮</text>
+  <text x="468" y="72" fill="#c4b0e6" font-family="ui-monospace, Consolas, monospace" font-size="10.5">Pure HTTP Sync · ~200ms / 2 min</text>
+  <text x="428" y="106" fill="#bfb5d1" font-family="system-ui, sans-serif" font-size="12">• 全桌面置顶常驻，切窗口依然可见</text>
+  <text x="428" y="130" fill="#bfb5d1" font-family="system-ui, sans-serif" font-size="12">• 每 2 分钟走纯 Python HTTP 轻量直连刷新</text>
+  <text x="428" y="154" fill="#bfb5d1" font-family="system-ui, sans-serif" font-size="12">• 不常驻后台浏览器，Cookie 过期才临时唤醒</text>
+</svg>

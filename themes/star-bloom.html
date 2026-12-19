@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="night">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Star Bloom — Gemini App Quota HUD</title>
+  <style>
+    :root {
+      --pill-bg: rgba(24, 22, 34, 0.88);
+      --pill-border: rgba(215, 232, 240, 0.25);
+      --pill-inner: rgba(255, 255, 255, 0.1);
+      --pill-glow: rgba(139, 208, 222, 0.16);
+      --pill-shadow: 0 4px 10px rgba(0, 0, 0, 0.32);
+      --tip-bg: rgba(20, 18, 30, 0.94);
+      --tip-border: rgba(215, 232, 240, 0.22);
+      --ink-strong: #f6f3fa;
+      --ink-sub: #b2a8c2;
+      --ink-muted: #8b829c;
+      --accent-5h: #c4b0e6;
+      --accent-7d: #8bd0de;
+      --cyan: #8bd0de;
+      --danger: #e08294;
+      --track: rgba(215, 205, 235, 0.18);
+      --sep: rgba(215, 205, 235, 0.22);
+      --btn-hover: rgba(184, 168, 204, 0.22);
+    }
+
+    html[data-theme="day"] {
+      --pill-bg: rgba(250, 248, 253, 0.94);
+      --pill-border: rgba(64, 54, 83, 0.18);
+      --pill-inner: rgba(255, 255, 255, 0.95);
+      --pill-glow: rgba(58, 131, 150, 0.12);
+      --pill-shadow: 0 4px 10px rgba(64, 54, 83, 0.13);
+      --tip-bg: rgba(250, 248, 253, 0.96);
+      --tip-border: rgba(64, 54, 83, 0.18);
+      --ink-strong: #2d243d;
+      --ink-sub: #6c5e80;
+      --ink-muted: #8b7e9b;
+      --accent-5h: #6c5985;
+      --accent-7d: #3a8396;
+      --cyan: #3a8396;
+      --danger: #b84a62;
+      --track: rgba(64, 54, 83, 0.15);
+      --sep: rgba(64, 54, 83, 0.18);
+      --btn-hover: rgba(108, 89, 133, 0.13);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent !important;
+      color: var(--ink-strong);
+      font-family: "IBM Plex Mono", "Consolas", "Segoe UI", monospace;
+    }
+
+    /* 顶部固定 12px 对齐，展开时窗口向下延伸 28px 给悬浮微提示，主体绝不上下跳动 */
+    .stage {
+      width: 100%;
+      height: 100%;
+      padding: 12px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-start;
+      background: transparent;
+      position: relative;
+    }
+
+    .dock {
+      display: inline-flex;
+      height: 42px;
+      align-items: center;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      backdrop-filter: blur(14px) saturate(1.15);
+      box-shadow:
+        inset 0 0 0 1px var(--pill-border),
+        inset 0 1px 0 var(--pill-inner),
+        0 0 8px var(--pill-glow),
+        var(--pill-shadow);
+    }
+
+    .silk-wrap {
+      display: grid;
+      grid-template-columns: 0fr;
+      opacity: 0;
+      transition:
+        grid-template-columns 0.58s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .dock.open .silk-wrap {
+      grid-template-columns: 1fr;
+      opacity: 1;
+    }
+
+    .silk-inner {
+      min-width: 0;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      white-space: nowrap;
+      padding: 0;
+    }
+
+    .silk-content {
+      display: inline-flex;
+      align-items: center;
+      padding-left: 2px;
+      padding-right: 12px;
+    }
+
+    .orb {
+      width: 42px;
+      height: 42px;
+      flex-shrink: 0;
+      position: relative;
+      display: grid;
+      place-items: center;
+      cursor: move;
+    }
+
+    .ring-svg { transform: rotate(-90deg); display: block; flex-shrink: 0; }
+    .ring-track { fill: none; stroke: var(--track); }
+    .ring-fill {
+      fill: none;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;
+    }
+
+    .star-btn {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border: 0;
+      outline: none;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--ink-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0.9;
+      transition: transform 0.58s cubic-bezier(0.22, 1, 0.36, 1), color 0.18s ease;
+    }
+    .star-btn:focus, .star-btn:focus-visible { outline: none; box-shadow: none; }
+    .star-btn:hover { color: var(--cyan); }
+    .dock.open .star-btn { transform: rotate(45deg); }
+    .star-btn.spinning svg { animation: spin 1.05s linear infinite; }
+
+    .num { font-size: 11.5px; font-weight: 600; color: var(--ink-strong); font-variant-numeric: tabular-nums; }
+    .sub { font-size: 9.5px; color: var(--ink-sub); font-variant-numeric: tabular-nums; }
+    .k { font-size: 9px; color: var(--ink-muted); letter-spacing: 0.04em; }
+
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 9.5px;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .sync-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--ink-muted);
+      opacity: 0.65;
+      flex-shrink: 0;
+      transition: background 0.25s ease, opacity 0.25s ease;
+    }
+    .sync-badge.synced .sync-dot { background: var(--cyan); opacity: 0.95; }
+
+    .v-sep { width: 1px; height: 12px; background: var(--sep); flex-shrink: 0; margin: 0 7px; }
+    .login-link { display: none; font-size: 10.5px; color: var(--cyan); cursor: pointer; margin-right: 4px; }
+    .dock.need-login .metric-chunk { display: none; }
+    .dock.need-login .login-link { display: inline; }
+
+    .actions { display: inline-flex; align-items: center; gap: 1px; margin-left: 2px; }
+    .hud-btn {
+      width: 21px;
+      height: 21px;
+      border: 0;
+      outline: none;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--ink-sub);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 11px;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+    .hud-btn:focus, .hud-btn:focus-visible { outline: none; box-shadow: none; }
+    .hud-btn:hover { background: var(--btn-hover); color: var(--ink-strong); }
+    .hud-btn.active { color: var(--cyan); }
+
+    /* 自定义磨砂微提示：贴合画风、不遮挡星芒与主体、不出现系统白色大方框 */
+    .micro-tip {
+      position: fixed;
+      top: 60px;
+      left: 12px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--tip-bg);
+      border: 1px solid var(--tip-border);
+      color: var(--ink-sub);
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 10px;
+      line-height: 1.3;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(-2px);
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+    }
+    .micro-tip.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div id="dock" class="dock">
+      <div class="orb pywebview-drag-region">
+        <svg class="ring-svg" width="34" height="34" viewBox="0 0 36 36">
+          <circle class="ring-track" cx="18" cy="18" r="15" stroke-width="2.2" />
+          <circle id="orb7d" class="ring-fill" cx="18" cy="18" r="15" stroke-width="2.2" stroke="var(--accent-7d)" stroke-dasharray="94.25" stroke-dashoffset="94.25" />
+          <circle class="ring-track" cx="18" cy="18" r="10.5" stroke-width="2.1" />
+          <circle id="orb5h" class="ring-fill" cx="18" cy="18" r="10.5" stroke-width="2.1" stroke="var(--accent-5h)" stroke-dasharray="65.97" stroke-dashoffset="65.97" />
+        </svg>
+        <button id="starRefresh" class="star-btn" data-tip="点击立即刷新额度" aria-label="刷新">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="silk-wrap">
+        <div class="silk-inner">
+          <div class="silk-content">
+            <span class="login-link js-login">点击登录</span>
+            <span class="metric-chunk" style="display:inline-flex;align-items:center;">
+              <span class="k" style="margin-right:3px;">5H</span>
+              <span class="num js-p5">--%</span>
+              <span class="sub js-r5" style="margin-left:4px;"></span>
+              <span class="v-sep"></span>
+              <span class="k" style="margin-right:3px;">7D</span>
+              <span class="num js-p7">--%</span>
+              <span class="sub js-r7" style="margin-left:4px;"></span>
+              <span class="v-sep"></span>
+              <span class="sync-badge js-sync-badge" data-tip="上次成功同步时间">
+                <span class="sync-dot"></span>
+                <span class="js-updated">--:--</span>
+              </span>
+            </span>
+            <span class="v-sep"></span>
+            <span class="actions">
+              <button class="hud-btn js-mode" data-tip="仅在 Gemini App 内显示（切走暂停刷新）" aria-label="显示模式">◎</button>
+              <button class="hud-btn js-skin" data-tip="切换皮肤" aria-label="切换皮肤">⇄</button>
+              <button class="hud-btn js-portal" data-tip="打开官方用量页 / 重新登录" aria-label="官方页">▢</button>
+              <button class="hud-btn js-theme" data-tip="切换昼夜配色" aria-label="昼夜">◐</button>
+              <button class="hud-btn js-close" data-tip="退出悬浮仪" aria-label="关闭">×</button>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="microTip" class="micro-tip"></div>
+
+  <script>
+    const COLLAPSED_SIZE = [66, 66];
+    const EXPANDED_SIZE = [560, 92];
+
+    const dock = document.getElementById('dock');
+    const starRefresh = document.getElementById('starRefresh');
+    const modeBtn = document.querySelector('.js-mode');
+    const microTip = document.getElementById('microTip');
+
+    const savedTheme = localStorage.getItem('gemini_hud_theme') || 'night';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+
+    function setCircle(id, r, pct, baseColor) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const p = Math.max(0, Math.min(100, pct));
+      const c = 2 * Math.PI * r;
+      el.style.strokeDasharray = c.toFixed(2);
+      el.style.strokeDashoffset = (c * (1 - p / 100)).toFixed(2);
+      el.style.stroke = p >= 92 ? 'var(--danger)' : baseColor;
+    }
+
+    let leaveTimer = null;
+    let shrinkTimer = null;
+    let tipTimer = null;
+    let isOpen = false;
+    let bridgeInited = false;
+
+    function hideTip() {
+      if (tipTimer) { clearTimeout(tipTimer); tipTimer = null; }
+      microTip.classList.remove('show');
+    }
+
+    function showTipFor(el) {
+      const text = el.getAttribute('data-tip');
+      if (!text || !isOpen) return;
+      if (tipTimer) clearTimeout(tipTimer);
+      tipTimer = setTimeout(() => {
+        if (!isOpen) return;
+        microTip.textContent = text;
+        const rect = el.getBoundingClientRect();
+        const tipW = microTip.offsetWidth || 96;
+        const maxLeft = Math.max(12, EXPANDED_SIZE[0] - tipW - 14);
+        const left = Math.max(12, Math.min(maxLeft, Math.round(rect.left + rect.width / 2 - tipW / 2)));
+        microTip.style.left = left + 'px';
+        microTip.classList.add('show');
+      }, 180);
+    }
+
+    document.querySelectorAll('[data-tip]').forEach((el) => {
+      el.addEventListener('mouseenter', () => showTipFor(el));
+      el.addEventListener('mouseleave', hideTip);
+      el.addEventListener('click', hideTip);
+    });
+
+    function applySize(expanded) {
+      if (window.pywebview && window.pywebview.api) {
+        const [w, h] = expanded ? EXPANDED_SIZE : COLLAPSED_SIZE;
+        window.pywebview.api.set_window_size(w, h);
+      }
+    }
+
+    function openDock() {
+      if (leaveTimer) { clearTimeout(leaveTimer); leaveTimer = null; }
+      if (shrinkTimer) { clearTimeout(shrinkTimer); shrinkTimer = null; }
+      if (isOpen) return;
+      isOpen = true;
+      applySize(true);
+      requestAnimationFrame(() => dock.classList.add('open'));
+    }
+
+    function scheduleCloseDock() {
+      hideTip();
+      if (leaveTimer) clearTimeout(leaveTimer);
+      leaveTimer = setTimeout(() => {
+        isOpen = false;
+        dock.classList.remove('open');
+        shrinkTimer = setTimeout(() => {
+          if (!isOpen) applySize(false);
+        }, 460);
+      }, 360);
+    }
+
+    dock.addEventListener('mouseenter', openDock);
+    dock.addEventListener('mouseleave', scheduleCloseDock);
+
+    function initBridge() {
+      if (bridgeInited || !window.pywebview || !window.pywebview.api) return;
+      bridgeInited = true;
+      applySize(false);
+      window.pywebview.api.set_theme(savedTheme);
+      window.pywebview.api.request_initial_state();
+    }
+
+    window.addEventListener('pywebviewready', initBridge);
+    if (window.pywebview && window.pywebview.api) {
+      initBridge();
+    }
+
+    window.setSyncing = function (spinning) {
+      starRefresh.classList.toggle('spinning', !!spinning);
+    };
+
+    window.setDisplayMode = function (mode) {
+      const isAlways = mode === 'always_on';
+      modeBtn.textContent = isAlways ? '◉' : '◎';
+      modeBtn.classList.toggle('active', isAlways);
+      modeBtn.setAttribute(
+        'data-tip',
+        isAlways ? '常态置顶悬浮（每 2 分钟自动刷新）' : '仅在 Gemini App 内显示（切走暂停刷新）'
+      );
+    };
+
+    window.updateQuota = function (data) {
+      window.setSyncing(false);
+      if (!data) return;
+
+      const needLogin = !!data.need_login;
+      dock.classList.toggle('need-login', needLogin);
+      if (needLogin) return;
+
+      if (typeof data.short_pct === 'number') {
+        const v = Math.max(0, Math.min(100, data.short_pct));
+        document.querySelector('.js-p5').textContent = v + '%';
+        setCircle('orb5h', 10.5, v, 'var(--accent-5h)');
+      }
+
+      if (typeof data.weekly_pct === 'number') {
+        const v = Math.max(0, Math.min(100, data.weekly_pct));
+        document.querySelector('.js-p7').textContent = v + '%';
+        setCircle('orb7d', 15, v, 'var(--accent-7d)');
+      }
+
+      document.querySelector('.js-r5').textContent = data.short_reset || '';
+      document.querySelector('.js-r7').textContent = data.weekly_reset || '';
+
+      if (data.updated_at) {
+        document.querySelector('.js-updated').textContent = data.updated_at;
+        document.querySelector('.js-sync-badge').classList.add('synced');
+      }
+    };
+
+    starRefresh.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (window.pywebview && window.pywebview.api) {
+        window.setSyncing(true);
+        window.pywebview.api.refresh_now();
+      }
+    });
+
+    modeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (window.pywebview && window.pywebview.api) {
+        window.pywebview.api.toggle_display_mode();
+      }
+    });
+
+    document.querySelector('.js-skin').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (window.pywebview && window.pywebview.api) {
+        window.pywebview.api.next_skin();
+      }
+    });
+
+    document.querySelector('.js-portal').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (window.pywebview && window.pywebview.api) {
+        window.pywebview.api.toggle_portal();
+      }
+    });
+
+    document.querySelector('.js-login').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (window.pywebview && window.pywebview.api) {
+        window.pywebview.api.show_portal();
+      }
+    });
+
+    document.querySelector('.js-theme').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const next = (document.documentElement.getAttribute('data-theme') || 'night') === 'night' ? 'day' : 'night';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('gemini_hud_theme', next);
+      if (window.pywebview && window.pywebview.api) {
+        window.pywebview.api.set_theme(next);
+      }
+    });
+
+    document.querySelector('.js-close').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (window.pywebview && window.pywebview.api) {
+        window.pywebview.api.quit_app();
+      }
+    });
+  </script>
+</body>
+</html>

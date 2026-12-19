@@ -1,0 +1,10 @@
+.venv/
+profile/
+__pycache__/
+*.pyc
+cookies.json
+state.json
+hud.pid
+hud_error.log
+preview_styles.html
+hud_ui.html
