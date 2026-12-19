@@ -24,14 +24,14 @@ Most existing quota widgets on GitHub track Gemini CLI, API, or Antigravity pool
 
 Built with native Windows DWM glass composition (`DwmExtendFrameIntoClientArea`) over Edge WebView2 for crisp anti-aliased edges, hidden from the taskbar via `WS_EX_TOOLWINDOW`. Window position, active skin, and theme persist locally in `state.json`.
 
-![Controls overview](assets/feature-controls.svg)
+![Controls overview](assets/feature-controls-en.svg)
 
 ### 2. Follow-App / Always-On & Lightweight Sync
 
 - **Event-driven visibility**: Uses Win32 `SetWinEventHook(EVENT_SYSTEM_FOREGROUND)` (0% idle CPU). In Follow App mode (`◎`), polling pauses while hidden and silently refreshes upon returning after 60s+.
 - **Pure HTTP sync**: Fetches `gemini.google.com/usage` directly via Python `urllib` using local `cookies.json` (~200ms, no persistent background browser). A temporary hidden WebView2 window only spawns when cookies need refreshing, then immediately destroys itself.
 
-![Display modes](assets/feature-modes.svg)
+![Display modes](assets/feature-modes-en.svg)
 
 ### 3. Skins & Themes
 
