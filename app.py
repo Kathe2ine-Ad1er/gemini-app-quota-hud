@@ -2,6 +2,7 @@ import ctypes
 import json
 import os
 import re
+import sys
 import threading
 import time
 import traceback
@@ -42,22 +43,48 @@ def log_error(context: str, exc: Exception = None):
         pass
 
 
+_APP_MUTEX_HANDLE = None
+
+
+def acquire_app_singleton_mutex() -> bool:
+    """通过 Windows 命名互斥锁保证全局仅存在一个 HUD 实例；若已有存活实例则直接退让退出，杜绝互相杀进程导致闪烁。"""
+    global _APP_MUTEX_HANDLE
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.CreateMutexW.argtypes = [wintypes.LPVOID, wintypes.BOOL, wintypes.LPCWSTR]
+    k32.CreateMutexW.restype = wintypes.HANDLE
+    k32.CloseHandle.argtypes = [wintypes.HANDLE]
+    k32.CloseHandle.restype = wintypes.BOOL
+
+    handle = k32.CreateMutexW(None, False, "Local\\GeminiAppQuotaHUD_App_Mutex")
+    err = ctypes.get_last_error()
+    if not handle:
+        return True
+    if err == 183:  # ERROR_ALREADY_EXISTS
+        k32.CloseHandle(handle)
+        return False
+    _APP_MUTEX_HANDLE = handle
+    return True
+
+
 def cleanup_previous_instance():
-    """结束残留的旧 HUD 进程，避免后台进程锁死 profile/ 目录。"""
+    """仅在显式 --restart 时结束残留的旧 HUD 进程，避免锁死 profile/ 目录。"""
     try:
         if PID_FILE.exists():
             old_pid = int(PID_FILE.read_text(encoding="utf-8").strip())
             if old_pid and old_pid != os.getpid():
+                k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+                k32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+                k32.OpenProcess.restype = wintypes.HANDLE
+                k32.TerminateProcess.argtypes = [wintypes.HANDLE, wintypes.UINT]
+                k32.TerminateProcess.restype = wintypes.BOOL
+                k32.CloseHandle.argtypes = [wintypes.HANDLE]
+                k32.CloseHandle.restype = wintypes.BOOL
                 PROCESS_TERMINATE = 0x0001
-                handle = ctypes.windll.kernel32.OpenProcess(PROCESS_TERMINATE, False, old_pid)
+                handle = k32.OpenProcess(PROCESS_TERMINATE, False, old_pid)
                 if handle:
-                    ctypes.windll.kernel32.TerminateProcess(handle, 0)
-                    ctypes.windll.kernel32.CloseHandle(handle)
-                    time.sleep(0.35)
-    except Exception:
-        pass
-    try:
-        PID_FILE.write_text(str(os.getpid()), encoding="utf-8")
+                    k32.TerminateProcess(handle, 0)
+                    k32.CloseHandle(handle)
+                    time.sleep(0.45)
     except Exception:
         pass
 
@@ -1021,7 +1048,27 @@ class JsApi:
 
 
 def main():
-    cleanup_previous_instance()
+    force_restart = "--restart" in sys.argv[1:]
+    if force_restart:
+        cleanup_previous_instance()
+        # 等待旧进程句柄释放
+        acquired = False
+        for _ in range(10):
+            if acquire_app_singleton_mutex():
+                acquired = True
+                break
+            time.sleep(0.15)
+        if not acquired:
+            sys.exit(0)
+    else:
+        if not acquire_app_singleton_mutex():
+            sys.exit(0)
+
+    try:
+        PID_FILE.write_text(str(os.getpid()), encoding="utf-8")
+    except Exception:
+        pass
+
     state = load_state()
     ctrl = QuotaController(state)
     api = JsApi(ctrl)

@@ -1,5 +1,5 @@
 @echo off
-title Enable Gemini Quota HUD AutoStart
+title Enable Gemini App Quota HUD AutoStart
 cd /d "%~dp0"
 
 set "STARTUP_DIR=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup"
@@ -13,6 +13,10 @@ if not exist "%PYW%" (
     exit /b 1
 )
 
+echo Stopping any existing watcher and HUD instances...
+powershell -NoProfile -WindowStyle Hidden -Command "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*watch_gemini.pyw*' -or $_.CommandLine -like '*quota-hud*app.py*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }" >nul 2>nul
+timeout /t 1 /nobreak >nul
+
 (
     echo Set WshShell = CreateObject^("WScript.Shell"^)
     echo WshShell.Run """%PYW%"" ""%WATCHER%""", 0, False
@@ -21,5 +25,5 @@ if not exist "%PYW%" (
 echo [OK] Installed auto-start watcher to Windows Startup folder.
 echo Starting watcher now...
 wscript.exe "%TARGET_VBS%"
-echo Done! Gemini Quota HUD will now launch automatically whenever Gemini desktop app opens.
+echo Done! Gemini App Quota HUD will now launch automatically whenever Gemini desktop app opens.
 pause

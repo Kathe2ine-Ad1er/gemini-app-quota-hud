@@ -56,8 +56,8 @@ timeout /t 1 /nobreak >nul
 
 echo [Gemini App Quota HUD] Starting HUD...
 if exist "%VENV_PYW%" (
-    start "" "%VENV_PYW%" "%~dp0app.py"
+    start "" "%VENV_PYW%" "%~dp0app.py" --restart
     exit /b 0
 )
-start "" "%VENV_PY%" "%~dp0app.py"
+start "" "%VENV_PY%" "%~dp0app.py" --restart
 exit /b 0
