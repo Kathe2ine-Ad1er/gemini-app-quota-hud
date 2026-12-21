@@ -117,6 +117,11 @@ WS_EX_TOOLWINDOW = 0x00000080
 WS_EX_APPWINDOW = 0x00040000
 SW_HIDE = 0
 SW_SHOWNOACTIVATE = 4
+HWND_TOPMOST = -1
+SWP_NOSIZE = 0x0001
+SWP_NOMOVE = 0x0002
+SWP_NOACTIVATE = 0x0010
+SWP_SHOWWINDOW = 0x0040
 PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 EVENT_SYSTEM_FOREGROUND = 0x0003
 WINEVENT_OUTOFCONTEXT = 0x0000
@@ -145,6 +150,10 @@ user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
 user32.ShowWindow.restype = wintypes.BOOL
 user32.ShowWindowAsync.argtypes = [wintypes.HWND, ctypes.c_int]
 user32.ShowWindowAsync.restype = wintypes.BOOL
+user32.IsWindowVisible.argtypes = [wintypes.HWND]
+user32.IsWindowVisible.restype = wintypes.BOOL
+user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.UINT]
+user32.SetWindowPos.restype = wintypes.BOOL
 user32.GetForegroundWindow.argtypes = []
 user32.GetForegroundWindow.restype = wintypes.HWND
 user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
@@ -603,6 +612,7 @@ class QuotaController:
         self.hud_visible = True
         self.last_quota = None
         self.last_sync_ts = 0.0
+        self._last_portal_fallback_ts = 0.0
         self._hook_thread_id = 0
         self._win_event_cb = None
         self._destroying_temp_portal = False
@@ -679,7 +689,7 @@ class QuotaController:
         self.push_display_mode()
         self._update_hud_visibility(force_check=True)
 
-    def _set_hud_visible(self, visible: bool):
+    def _set_hud_visible(self, visible: bool, ensure_topmost: bool = False):
         form = _get_form(self.hud_win)
         if not form:
             return
@@ -687,11 +697,21 @@ class QuotaController:
             hwnd = int(form.Handle.ToInt64())
             if not hwnd:
                 return
-            if visible and not self.hud_visible:
-                user32.ShowWindowAsync(hwnd, SW_SHOWNOACTIVATE)
+            actually_visible = bool(user32.IsWindowVisible(hwnd))
+            if visible:
+                if not actually_visible or not self.hud_visible:
+                    user32.ShowWindowAsync(hwnd, SW_SHOWNOACTIVATE)
+                if not actually_visible or not self.hud_visible or ensure_topmost:
+                    user32.SetWindowPos(
+                        hwnd,
+                        wintypes.HWND(HWND_TOPMOST),
+                        0, 0, 0, 0,
+                        SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW,
+                    )
                 self.hud_visible = True
-            elif not visible and self.hud_visible:
-                user32.ShowWindowAsync(hwnd, SW_HIDE)
+            else:
+                if actually_visible or self.hud_visible:
+                    user32.ShowWindowAsync(hwnd, SW_HIDE)
                 self.hud_visible = False
         except Exception:
             pass
@@ -702,12 +722,12 @@ class QuotaController:
         if not force_check and time.time() < self._startup_grace_until:
             return
         if self.display_mode == "always_on" or self.portal_visible:
-            self._set_hud_visible(True)
+            self._set_hud_visible(True, ensure_topmost=force_check)
             return
 
         should_show = _is_gemini_app_foreground(os.getpid(), fg_hwnd)
         was_hidden = not self.hud_visible
-        self._set_hud_visible(should_show)
+        self._set_hud_visible(should_show, ensure_topmost=should_show and (was_hidden or force_check))
 
         # 跟随 App 模式：切回 Gemini 且距上次同步超过冷却时间，立刻静默补刷一次
         if should_show and was_hidden and (time.time() - self.last_sync_ts >= RESUME_REFRESH_COOLDOWN):
@@ -975,9 +995,15 @@ class QuotaController:
             # 1) 优先走零内存占用的纯 HTTP 直连
             result = fetch_quota_via_http()
 
-            # 2) 若无本地 Cookie、Cookie 过期或未命中直连格式，自动走一次临时浏览器兜底并提取 Cookie 后销毁
-            if not result or (not result.get("found") and not result.get("need_login")):
-                result = self._sync_via_temp_portal()
+            # 2) 若直连失败、未命中格式，或静态 cookies.json 因 Google 会话轮换返回 need_login，
+            #    走一次临时隐藏 WebView2（带 5 分钟冷却）自动用持久化 profile 续期 Cookie 并抓取
+            if not result or not result.get("found"):
+                now = time.time()
+                if now - self._last_portal_fallback_ts >= 300:
+                    self._last_portal_fallback_ts = now
+                    portal_res = self._sync_via_temp_portal()
+                    if portal_res:
+                        result = portal_res
 
             if result and result.get("need_login"):
                 self.push_to_hud({"need_login": True})
@@ -999,11 +1025,13 @@ class QuotaController:
         time.sleep(0.6)
         self._sync_once()
 
-        while not self.stop_event.wait(AUTO_REFRESH_SECONDS):
-            # 跟随 App 模式且当前隐藏时，彻底暂停后台轮询，零网络与 CPU 开销
+        # 每 3 秒做一次轻量可见性/置顶自愈（兜底 WinEventHook 漏事件或失去置顶），满 120 秒自动同步一次
+        while not self.stop_event.wait(3.0):
+            self._update_hud_visibility(force_check=True)
             if self.display_mode == "follow_app" and not self.hud_visible:
                 continue
-            self._sync_once()
+            if time.time() - self.last_sync_ts >= AUTO_REFRESH_SECONDS:
+                self._sync_once()
 
 
 class JsApi:
